@@ -1,0 +1,132 @@
+CODE:
+import csv
+import json
+import requests
+
+# Student Name
+MY_NAME = "MOHITHA"
+
+# Step 1: Create CSV file
+students_data = [
+    ["Name", "Python", "DBMS", "Mathematics"],
+    ["MOHITHA", 90, 85, 95],
+    ["Rahul", 75, 80, 70],
+    ["Priya", 95, 92, 90],
+    ["Kiran", 60, 65, 55],
+    ["Arjun", 40, 50, 45]
+]
+
+with open("students.csv", "w", newline="") as file:
+    writer = csv.writer(file)
+    writer.writerows(students_data)
+
+# Step 2: Functions to calculate total and grade
+def calculate_total(marks):
+    return sum(marks)
+
+def calculate_grade(total):
+    percentage = total / 3
+
+    if percentage >= 90:
+        return "A+"
+    elif percentage >= 80:
+        return "A"
+    elif percentage >= 70:
+        return "B"
+    elif percentage >= 60:
+        return "C"
+    elif percentage >= 50:
+        return "D"
+    else:
+        return "F"
+
+# Step 3: Read CSV and calculate results
+students = []
+
+with open("students.csv", "r") as file:
+    reader = csv.DictReader(file)
+
+    for row in reader:
+        marks = [
+            int(row["Python"]),
+            int(row["DBMS"]),
+            int(row["Mathematics"])
+        ]
+
+        total = calculate_total(marks)
+        grade = calculate_grade(total)
+
+        student = {
+            "Name": row["Name"],
+            "Marks": marks,
+            "Total": total,
+            "Grade": grade
+        }
+
+        students.append(student)
+
+# Step 4: Fetch supplementary data from REST API
+try:
+    response = requests.get(
+        "https://jsonplaceholder.typicode.com/users",
+        timeout=10
+    )
+    response.raise_for_status()
+    api_data = response.json()
+
+    print("API data fetched successfully!")
+
+except requests.RequestException:
+    api_data = [
+        {
+            "name": "Sample User",
+            "email": "sample@gmail.com",
+            "address": {"city": "Hyderabad"}
+        }
+    ]
+
+    print("Using sample API data.")
+
+# Step 5: Combine student and API data
+for i, student in enumerate(students):
+    user = api_data[i % len(api_data)]
+
+    student["Supplementary_Data"] = {
+        "API_Name": user["name"],
+        "Email": user["email"],
+        "City": user.get("address", {}).get("city", "Unknown")
+    }
+
+# Step 6: Save combined results into JSON
+final_result = {
+    "Prepared_By": MY_NAME,
+    "Subject": "Fundamentals of AI & Data Analytics",
+    "Student_Records": students
+}
+
+with open("student_results.json", "w") as file:
+    json.dump(final_result, file, indent=4)
+
+# Step 7: Read and display JSON output
+with open("student_results.json", "r") as file:
+    result = json.load(file)
+
+print("\n" + "=" * 60)
+print("       STUDENT PERFORMANCE REPORT")
+print("       Prepared by:", MY_NAME)
+print("=" * 60)
+
+for student in result["Student_Records"]:
+    print("\nStudent Name :", student["Name"])
+    print("Marks        :", student["Marks"])
+    print("Total Marks  :", student["Total"], "/ 300")
+    print("Grade        :", student["Grade"])
+    print("Email        :", student["Supplementary_Data"]["Email"])
+    print("City         :", student["Supplementary_Data"]["City"])
+
+print("\n" + "=" * 60)
+print("CSV file created: students.csv")
+print("JSON file created: student_results.json")
+print("Program executed successfully!")
+print("=" * 60)
+OUTPUT(SCREENSHOT):
